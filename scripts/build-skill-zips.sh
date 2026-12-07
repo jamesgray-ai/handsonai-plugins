@@ -55,7 +55,9 @@ echo "Building skill ZIPs..."
 for skill_dir in "$SKILLS_DIR"/*/; do
   skill_name="$(basename "$skill_dir")"
   # Zip from the parent directory so the ZIP contains the folder (not loose files)
-  (cd "$SKILLS_DIR" && zip -r "$DIST_DIR/${skill_name}.zip" "$skill_name")
+  # evals/ is maintainer test data no skill reads at runtime, and its sample workspaces nest
+  # deeper than Copilot's 3-folder limit, so it never ships.
+  (cd "$SKILLS_DIR" && zip -r "$DIST_DIR/${skill_name}.zip" "$skill_name" -x "$skill_name/evals/*" -x '*.DS_Store')
   # Bundle the shared contract into any skill that references it but doesn't ship it
   if [ "$skill_name" != "indexing-registry" ] \
      && grep -rq "registry-bundle.md" "$skill_dir" \
@@ -111,7 +113,7 @@ PLUGIN_DIR="$REPO_ROOT/plugins/handsonai"
 for manifest in .claude-plugin/plugin.json .codex-plugin/plugin.json; do
   [ -f "$PLUGIN_DIR/$manifest" ] || { echo "ERROR: missing $manifest in $PLUGIN_DIR" >&2; exit 1; }
 done
-(cd "$PLUGIN_DIR" && zip -qr "$DIST_DIR/handsonai-plugin.zip" . -x '*.DS_Store' -x 'agents/*' -x 'registries/*')
+(cd "$PLUGIN_DIR" && zip -qr "$DIST_DIR/handsonai-plugin.zip" . -x '*.DS_Store' -x 'agents/*' -x 'registries/*' -x 'skills/*/evals/*')
 staging="$(mktemp -d)"
 for skill_dir in "$SKILLS_DIR"/*/; do
   uses_platform_docs "$skill_dir" || continue
